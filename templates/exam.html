@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Imtihon — {{ lesson['title'] }}{% endblock %}
+
+{% block content %}
+<div class="section">
+  <div class="wrap" style="max-width:720px">
+    <div class="section-head">
+      <div class="eyebrow">Imtihon</div>
+      <h1 class="section-title">{{ lesson['title'] }}</h1>
+    </div>
+
+    {% if questions %}
+    <form onsubmit="event.preventDefault(); checkExam({{ questions|tojson }})">
+      {% for q in questions %}
+      {% set qi = loop.index0 %}
+      <div class="panel">
+        <h3>{{ loop.index }}. {{ q['q'] }}</h3>
+        {% for opt in q['options'] %}
+        <label class="checkbox-row" style="margin-bottom:10px">
+          <input type="radio" name="uq_{{ qi }}" value="{{ loop.index0 }}">
+          <span>{{ opt }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      <button class="btn primary" type="submit">Tekshirish</button>
+    </form>
+    <div id="examResult" class="panel" style="display:none;margin-top:20px"></div>
+    {% else %}
+    <div class="panel">Bu dars uchun imtihon mavjud emas.</div>
+    {% endif %}
+
+    <div style="margin-top:24px">
+      <a class="btn ghost" href="{{ url_for('catalog') }}">← Orqaga</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

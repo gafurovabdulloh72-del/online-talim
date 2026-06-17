@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}{{ T.site_name }} — {{ T.hero_title_accent }}{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <svg class="hero-pattern" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="tilePattern" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M20 0 L40 20 L20 40 L0 20 Z" fill="none" stroke="#D7263D" stroke-width="1"/>
+        <circle cx="20" cy="20" r="4" fill="none" stroke="#D7263D" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="400" height="220" fill="url(#tilePattern)"/>
+  </svg>
+
+  <div class="hero-inner">
+    <div>
+      <span class="hero-badge"><span class="dot"></span>{{ T.hero_badge }}</span>
+      <h1>{{ T.hero_title_main }}<span class="accent">{{ T.hero_title_accent }}</span></h1>
+      <p class="hero-sub">{{ T.hero_subtitle }}</p>
+      <div class="hero-cta-row">
+        {% if current_user %}
+          <a class="btn primary" href="{{ first_free_lesson_url }}">{{ icon.arrow_right(18) }} {{ T.hero_cta_primary }}</a>
+        {% else %}
+          <button class="btn primary" onclick="openAuthModal('register','{{ first_free_lesson_url }}')">{{ icon.arrow_right(18) }} {{ T.hero_cta_primary }}</button>
+        {% endif %}
+        <a class="btn outline" href="#bepul-darslar">{{ T.hero_cta_secondary }}</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="n">{{ T.stat_students_value }}</div><div class="l">{{ T.stat_students_label }}</div></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><div class="n">{{ T.stat_lessons_value }}</div><div class="l">{{ T.stat_lessons_label }}</div></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><div class="n">{{ T.stat_rating_value }}</div><div class="l">{{ T.stat_rating_label }}</div></div>
+      </div>
+    </div>
+
+    <div class="hero-media">
+      <div class="hero-card" {% if first_free_lesson_thumb %}style="background-image:url('{{ first_free_lesson_thumb }}');background-size:cover;background-position:center"{% endif %}>
+        <span class="tag">Bepul</span>
+        {% if current_user %}
+        <a class="play-btn" href="{{ first_free_lesson_url }}"><span>{{ icon.play(26) }}</span></a>
+        {% else %}
+        <div class="play-btn" onclick="openAuthModal('register','{{ first_free_lesson_url }}')"><span>{{ icon.play(26) }}</span></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="bepul-darslar">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow"><span class="dot"></span>{{ T.paid_section_eyebrow }}</div>
+      <h2 class="section-title">{{ T.free_section_title }}</h2>
+      <p class="section-sub">{{ T.free_section_subtitle }}</p>
+    </div>
+
+    {% if courses %}
+    <div class="course-grid stagger">
+      {% for c in courses %}
+      {% set s = stats[c['id']] %}
+      {% set prog = progress.get(c['id']) %}
+      <a class="course-card" href="{{ url_for('course', course_id=c['id']) }}" style="background:linear-gradient(135deg,{{ c['color'] }},{{ c['color2'] or (c['color'] ~ 'cc') }})">
+        <span class="cc-decor">{{ icon.book(150) }}</span>
+        <div class="cc-top">
+          <div class="cc-icon">{{ c['title'][:1]|upper }}</div>
+        </div>
+        <div class="cc-title">{{ c['title'] }}</div>
+        <div class="cc-meta">
+          <span>{{ icon.layers(14) }} {{ s['modules'] }} modul</span>
+          <span>{{ icon.book(14) }} {{ s['lessons'] }} dars</span>
+        </div>
+        <div class="cc-bottom">
+          {% if c['kind'] == 'free' %}
+            <span class="cc-badge free">{{ icon.gift(13) }} Bepul</span>
+          {% else %}
+            <span class="cc-badge">{{ s['lessons'] }} dars</span>
+          {% endif %}
+          {% if prog %}
+          <div class="cc-progress">
+            <div class="cc-progress-track"><div class="cc-progress-fill" style="width:{{ prog.pct }}%"></div></div>
+            <span class="cc-progress-label">{{ prog.done }}/{{ prog.total }} • {{ prog.pct }}%</span>
+          </div>
+          {% else %}
+          <span class="cc-cta">Boshlash uchun bosing {{ icon.arrow_right(14) }}</span>
+          {% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel" style="color:var(--muted)">Hozircha kurs qo'shilmagan.</div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

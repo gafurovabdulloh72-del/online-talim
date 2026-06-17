@@ -1,0 +1,121 @@
+{% extends "admin/base.html" %}
+{% import "_icons.html" as icon %}
+{% set active = 'dash' %}
+{% set course_id = c['id'] %}
+{% block title %}{{ c['title'] }} — boshqaruv{% endblock %}
+
+{% block admin %}
+<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+  <div>
+    <a href="{{ url_for('admin_dashboard') }}" style="color:var(--muted)">← Bo'limlar</a>
+    <h1 style="margin-top:8px">{{ c['title'] }}</h1>
+    <p class="lead">{% if c['kind']=='free' %}Bepul bo'lim{% else %}Pullik kurs{% endif %} · modullar va darslarni boshqaring</p>
+  </div>
+  <button class="btn primary" onclick="newModule()">+ Yangi modul</button>
+</div>
+
+{% for md in mod_data %}
+{% set m = md.module %}
+<div class="adm-module">
+  <div class="adm-module-head">
+    <div class="mt">{{ icon.layers(16) }} {{ m['title'] }} <span style="color:var(--muted);font-weight:400">· tartib {{ m['sort_order'] }}</span></div>
+    <div class="adm-row-actions">
+      <button class="btn sm green" onclick="newLesson({{ m['id'] }})">+ Dars</button>
+      <button class="btn sm ghost" onclick='editModule({{ {"id":m["id"],"course_id":c["id"],"title":m["title"],"sort_order":m["sort_order"]}|tojson }})'>Tahrirlash</button>
+      <form method="post" action="{{ url_for('admin_module_delete', mid=m['id']) }}" style="display:inline" onsubmit="return confirmDelete('Modul va darslari o\'chiriladi?')">
+        <button class="btn sm danger">O'chirish</button>
+      </form>
+    </div>
+  </div>
+  <div class="adm-lessons">
+    {% if md.lessons %}
+      {% for ls in md.lessons %}
+      <div class="adm-lesson">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          {% set thumb = lesson_cover(ls) %}
+          <div style="width:64px;height:42px;border-radius:8px;flex-shrink:0;background:#1b1b22;background-size:cover;background-position:center;{% if thumb %}background-image:url('{{ thumb }}');{% endif %}"></div>
+          <div>
+            <b>{{ ls['title'] }}</b>
+            {% if ls['is_free'] %}<span class="tag free">bepul</span>{% endif %}
+            {% if ls['has_exam_row'] %}<span class="tag exam">imtihon</span>{% endif %}
+            <br><span style="color:var(--muted);font-size:.8rem">{{ ls['video_url'][:60] if ls['video_url'] else 'video yo\'q' }}</span>
+          </div>
+        </div>
+        <div class="adm-row-actions">
+          <a class="btn sm ghost" href="{{ url_for('admin_exam', lid=ls['id']) }}">{{ icon.shield_check(15) }} Imtihon</a>
+          <button class="btn sm ghost" onclick='editLesson({{ {"id":ls["id"],"module_id":ls["module_id"],"course_id":c["id"],"title":ls["title"],"description":ls["description"],"video_url":ls["video_url"],"is_free":ls["is_free"],"sort_order":ls["sort_order"]}|tojson }})'>Tahrirlash</button>
+          <form method="post" action="{{ url_for('admin_lesson_delete', lid=ls['id']) }}" style="display:inline" onsubmit="return confirmDelete('Dars o\'chirilsinmi?')">
+            <input type="hidden" name="course_id" value="{{ c['id'] }}">
+            <button class="btn sm danger">O'chirish</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--muted);padding:8px 0">Hali dars qo'shilmagan.</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="panel">Hali modul qo'shilmagan. "+ Yangi modul" tugmasini bosing.</div>
+{% endfor %}
+
+<!-- Modul modal -->
+<div class="modal-bg" id="moduleModal">
+  <div class="modal">
+    <span class="x" onclick="closeModal('moduleModal')">×</span>
+    <h3>Yangi modul</h3>
+    <form id="moduleForm" method="post" action="{{ url_for('admin_module_save') }}">
+      <input type="hidden" name="id">
+      <input type="hidden" name="course_id" value="{{ c['id'] }}">
+      <div class="form-grid">
+        <div class="adm-field"><label>Modul nomi</label><input name="title" required></div>
+        <div class="adm-field"><label>Tartib raqami</label><input name="sort_order" type="number" value="0"></div>
+        <button class="btn primary" type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Dars modal -->
+<div class="modal-bg" id="lessonModal">
+  <div class="modal">
+    <span class="x" onclick="closeModal('lessonModal')">×</span>
+    <h3>Yangi dars</h3>
+    <form id="lessonForm" method="post" action="{{ url_for('admin_lesson_save') }}" enctype="multipart/form-data">
+      <input type="hidden" name="id">
+      <input type="hidden" name="module_id">
+      <input type="hidden" name="course_id" value="{{ c['id'] }}">
+      <div class="form-grid">
+        <div class="adm-field"><label>Dars nomi</label><input name="title" required></div>
+        <div class="adm-field"><label>Tavsif</label><textarea name="description"></textarea></div>
+        <div class="adm-field"><label>Video link (YouTube embed / Vimeo)</label>
+          <input name="video_url" placeholder="https://www.youtube.com/embed/...">
+        </div>
+        <div class="adm-field"><label>YOKI video fayl yuklash (mp4)</label>
+          <input name="video_file" type="file" accept="video/*">
+        </div>
+        <div class="adm-field"><label>Muqova rasmi (ixtiyoriy — qo'ymasangiz YouTube linkidan avtomatik olinadi)</label>
+          <input name="cover_image_file" type="file" accept="image/*">
+        </div>
+        <div class="form-grid cols-2">
+          <label class="checkbox-row"><input type="checkbox" name="is_free"> Bepul dars (ro'yxatdan o'tganlar ko'radi)</label>
+          <div class="adm-field"><label>Tartib raqami</label><input name="sort_order" type="number" value="0"></div>
+        </div>
+        <button class="btn primary" type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // YouTube oddiy linkni embed shakliga o'tkazish (qulaylik uchun eslatma)
+  document.querySelector('#lessonForm [name=video_url]')?.addEventListener('blur', function(){
+    let v = this.value.trim();
+    let m = v.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})/);
+    if(m){ this.value = "https://www.youtube.com/embed/" + m[1]; }
+  });
+</script>
+{% endblock %}

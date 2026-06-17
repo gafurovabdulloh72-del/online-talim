@@ -1,0 +1,73 @@
+{% extends "admin/base.html" %}
+{% import "_icons.html" as icon %}
+{% set active = 'users' %}
+{% block title %}Foydalanuvchilar{% endblock %}
+
+{% block admin %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+  <div><h1>Foydalanuvchilar</h1><p class="lead">Foydalanuvchi qo'shing, parol bering va pullik kursga ruxsat oching.</p></div>
+  <button class="btn primary" onclick="newUser()">+ Foydalanuvchi qo'shish</button>
+</div>
+
+<div class="panel">
+  <table class="adm-table">
+    <thead><tr><th>Ism</th><th>Login</th><th>Kurs ruxsatlari</th><th>Amallar</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u['name'] or '—' }}</td>
+        <td>{{ u['login'] }}</td>
+        <td>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+          {% for c in courses %}
+            {% set granted = c['id'] in enroll_map.get(u['id'], []) %}
+            <form method="post" action="{{ url_for('admin_enroll') }}">
+              <input type="hidden" name="user_id" value="{{ u['id'] }}">
+              <input type="hidden" name="course_id" value="{{ c['id'] }}">
+              <input type="hidden" name="action" value="{{ 'revoke' if granted else 'grant' }}">
+              <button class="btn sm {{ 'green' if granted else 'outline' }}"
+                      title="{{ 'Ruxsatni olib tashlash' if granted else 'Kursga ruxsat berish' }}">
+                {% if granted %}{{ icon.check(13) }} Ochiq — {{ c['title'] }}{% else %}{{ icon.lock(13) }} Yopiq — {{ c['title'] }}{% endif %}
+              </button>
+            </form>
+          {% endfor %}
+          </div>
+        </td>
+        <td>
+          <div class="adm-row-actions">
+            <button class="btn sm ghost" onclick='editUser({{ {"id":u["id"],"name":u["name"],"login":u["login"]}|tojson }})'>Tahrirlash</button>
+            <form method="post" action="{{ url_for('admin_user_delete', uid=u['id']) }}" style="display:inline" onsubmit="return confirmDelete('Foydalanuvchi o\'chirilsinmi?')">
+              <button class="btn sm danger">O'chirish</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- User modal -->
+<div class="modal-bg" id="userModal">
+  <div class="modal">
+    <span class="x" onclick="closeModal('userModal')">×</span>
+    <h3>Yangi foydalanuvchi</h3>
+    <form id="userForm" method="post" action="{{ url_for('admin_user_save') }}">
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <div class="adm-field"><label>Ism</label><input name="name"></div>
+        <div class="adm-field"><label>Login (telefon)</label><input name="login" required></div>
+        <div class="adm-field"><label>Parol <span style="color:var(--muted)">(tahrirlashda bo'sh = o'zgarmaydi)</span></label>
+          <div class="pw-wrap">
+            <input type="password" name="password" placeholder="Parol">
+            <button type="button" class="eye-btn" onclick="togglePassword(this)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="btn primary" type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

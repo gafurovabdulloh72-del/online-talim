@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin{% endblock %} — {{ T.site_name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% import "_icons.html" as icon %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+
+  <div class="admin-shell">
+    <aside class="admin-side">
+      <div class="a-logo">
+        {% if T.site_logo %}
+        <img src="{{ url_for('static', filename=T.site_logo) }}" style="width:30px;height:30px;border-radius:8px;object-fit:cover">
+        {% else %}
+        <span class="logo" style="width:30px;height:30px;border-radius:8px">T</span>
+        {% endif %}
+        Admin
+      </div>
+      <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if active=='dash' }}">{{ icon.dashboard(17) }} Bosh sahifa</a>
+      <a href="{{ url_for('admin_users') }}" class="{{ 'active' if active=='users' }}">{{ icon.users_icon(17) }} Foydalanuvchilar</a>
+      <a href="{{ url_for('admin_texts') }}" class="{{ 'active' if active=='texts' }}">{{ icon.edit_icon(17) }} Matnlarni tahrirlash</a>
+      <a href="{{ url_for('catalog') }}">{{ icon.globe(17) }} Saytni ko'rish</a>
+      <a href="{{ url_for('admin_logout') }}">{{ icon.logout(17) }} Chiqish</a>
+    </aside>
+    <main class="admin-main">
+      {% block admin %}{% endblock %}
+    </main>
+  </div>
+
+  <script>window.COURSE_ID = {{ course_id|default(0) }};</script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

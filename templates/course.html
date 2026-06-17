@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icon %}
+{% block title %}{{ c['title'] }} — {{ T.site_name }}{% endblock %}
+
+{% block content %}
+{% set can_watch = current_user and active_lesson and (active_lesson['is_free'] or has_access) %}
+<div class="course-layout">
+  <aside class="sidebar">
+    <div class="process-bar">
+      <b>Jarayon</b>
+      <span class="count">{{ done_ids|length }} / {{ total_lessons }}</span>
+    </div>
+
+    {% for md in mod_data %}
+    {% set m = md.module %}
+    <div class="module {% if active_lesson and active_lesson['module_id'] == m['id'] %}open{% endif %}">
+      <div class="module-head {% if active_lesson and active_lesson['module_id'] == m['id'] %}active{% endif %}"
+           onclick="toggleModule(this)">
+        <div class="module-thumb">{{ loop.index }}</div>
+        <div class="mt">
+          <div class="title">{{ m['title'] }}</div>
+          <div class="sub">Modul {{ loop.index }}</div>
+        </div>
+        <div class="chev">{{ icon.chevron_down(15) }}</div>
+      </div>
+      <div class="lessons">
+        {% for ls in md.lessons %}
+        {% set unlocked = has_access or ls['is_free'] %}
+        {% if unlocked %}
+        <a href="{{ url_for('course', course_id=c['id'], lesson=ls['id']) }}"
+           class="lesson-item {% if active_lesson and active_lesson['id']==ls['id'] %}active{% endif %} {% if ls['id'] in done_ids %}done{% endif %}"
+           data-lesson="{{ ls['id'] }}">
+          <span class="lesson-dot"></span>
+          <span class="lt">{{ ls['title'] }}</span>
+          {% if ls['is_free'] %}<span class="free-tag">bepul</span>{% endif %}
+        </a>
+        {% else %}
+        <div class="lesson-item locked" title="Bu dars qulflangan">
+          <span class="lesson-dot"></span>
+          <span class="lt">{{ ls['title'] }}</span>
+          <span class="lock-i">{{ icon.lock(15) }}</span>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </aside>
+
+  <main class="lesson-main">
+    <div class="crumbs">
+      <a href="{{ url_for('catalog') }}">Bosh sahifa</a>
+      <span class="sep">/</span>
+      <span>{{ c['title'] }}</span>
+    </div>
+
+    {% if active_lesson %}
+      <h1>{{ active_lesson['title'] }}</h1>
+      {% if active_lesson['description'] %}
+        <p class="lesson-desc-text">{{ active_lesson['description'] }}</p>
+      {% endif %}
+
+      {% if can_watch %}
+        <div class="curator">
+          <div class="ic">{{ icon.chat(18) }}</div>
+          <div class="ct">
+            <b>{{ T.curator_title }}</b><br>
+            <span>{{ T.curator_subtitle }}</span>
+          </div>
+        </div>
+
+        <div class="video-frame">
+          {% set v = active_lesson['video_url'] or '' %}
+          {% if v.startswith('http') and 'uploads/' not in v %}
+            <iframe src="{{ v }}" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+          {% elif v %}
+            <video controls src="{{ url_for('static', filename=v) }}"></video>
+          {% else %}
+            <div style="display:grid;place-items:center;height:100%;color:#8a8d98">Video hali yuklanmagan</div>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <button id="markBtn" class="btn primary {% if active_lesson['id'] in done_ids %}green{% endif %}"
+                  {% if active_lesson['id'] in done_ids %}disabled{% endif %}
+                  onclick="markDone({{ active_lesson['id'] }})">
+            {% if active_lesson['id'] in done_ids %}{{ icon.check(16) }} Ko'rildi{% else %}Darsni tugatdim{% endif %}
+          </button>
+          {% if active_lesson['has_exam'] %}
+          <a class="btn outline" href="{{ url_for('lesson_exam', lesson_id=active_lesson['id']) }}">{{ icon.shield_check(16) }} Imtihon topshirish</a>
+          {% endif %}
+        </div>
+
+      {% elif not current_user %}
+        <div class="watch-gate">
+          <div class="ic-wrap">{{ icon.lock(24) }}</div>
+          <h3>Darsni tomosha qilish uchun ro'yxatdan o'ting</h3>
+          <p>Bu darsni ko'rish uchun avval ro'yxatdan o'tishingiz yoki tizimga kirishingiz kerak. Bir necha soniya — va dars ochiladi.</p>
+          <div class="watch-gate-actions">
+            <button class="btn primary" onclick="openAuthModal('register','{{ request.path }}?lesson={{ active_lesson['id'] }}')">{{ T.register_tab_label }}</button>
+            <button class="btn outline" onclick="openAuthModal('login','{{ request.path }}?lesson={{ active_lesson['id'] }}')">{{ T.login_tab_label }}</button>
+          </div>
+        </div>
+      {% else %}
+        <div class="watch-gate">
+          <div class="ic-wrap">{{ icon.lock(24) }}</div>
+          <h3>Bu dars qulflangan</h3>
+          <p>Bu dars to'liq kursga kiritilgan. Kursga ruxsat olish uchun admin bilan bog'laning.</p>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="locked-hero">
+        <div class="ic-wrap">{{ icon.lock(24) }}</div>
+        <h3>Bu kurs sizga ochiq emas</h3>
+        <p>To'liq kursni ko'rish uchun admin sizga ruxsat berishi kerak. Hozircha faqat bepul darslar ochiq.</p>
+        <a href="{{ url_for('catalog') }}" class="btn primary">Bepul darslarga qaytish</a>
+      </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

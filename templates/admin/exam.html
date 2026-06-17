@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% set active = 'dash' %}
+{% block title %}Imtihon — {{ lesson['title'] }}{% endblock %}
+
+{% block admin %}
+<a href="javascript:history.back()" style="color:var(--muted)">← Orqaga</a>
+<h1 style="margin-top:8px">Imtihon: {{ lesson['title'] }}</h1>
+<p class="lead">Savollar qo'shing yoki bo'sh qoldiring (imtihonsiz dars). Saqlaganda darsda imtihon avtomatik yoqiladi.</p>
+
+<form method="post" action="{{ url_for('admin_exam', lid=lesson['id']) }}" onsubmit="return saveExamForm()">
+  <input type="hidden" name="questions_json" id="questions_json">
+  <div id="examBuilder"></div>
+  <div style="display:flex;gap:12px;margin-top:16px">
+    <button type="button" class="btn ghost" onclick="addQuestion()">+ Savol qo'shish</button>
+    <button type="submit" class="btn primary">Imtihonni saqlash</button>
+    <button type="button" class="btn danger" onclick="examQuestions=[];renderExam()">Hammasini tozalash (imtihonsiz)</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let existing = [];
+  try { existing = JSON.parse({{ (questions_json or '[]')|tojson }}); } catch(e){ existing = []; }
+  initExam(Array.isArray(existing) ? existing : []);
+</script>
+{% endblock %}
